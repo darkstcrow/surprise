@@ -1,0 +1,103 @@
+function handleBookTap(e) {
+      const rect = bookContainer.getBoundingClientRect();
+      const x = e.touches ? e.touches[0].clientX : e.clientX;
+      const isRight = (x - rect.left) > rect.width / 2;
+      if (isRight) {
+        if (currentPageIndex < totalPages) {
+          flipToNext();
+        } else {
+          goToEnding();
+        }
+      } else {
+        if (currentPageIndex > 1) {
+          flipToPrev();
+        }
+      }
+    }
+
+    function flipToNext() {
+      // ignore if already animating or at last page
+      if (currentPageIndex >= totalPages || isFlipping) return;
+      isFlipping = true;
+
+      currentPageDiv.classList.add('flipping');
+      setTimeout(() => {
+        currentPageIndex++;
+        currentPageDiv.innerHTML = <div>${formatMessage(pageContents[currentPageIndex-1])}</div><div class="page-number">${currentPageIndex}/${totalPages}</div>;
+        currentPageDiv.classList.remove('flipping');
+        if (currentPageIndex < totalPages) {
+          nextPageDiv.innerHTML = <div>${formatMessage(pageContents[currentPageIndex])}</div><div class="page-number">${currentPageIndex+1}/${totalPages}</div>;
+        } else {
+          nextPageDiv.innerHTML = <div>🎉 the last page 🎉</div><div class="page-number"></div>;
+        }
+
+        // allow new flips after animation completes
+        isFlipping = false;
+      }, 400);
+    }
+
+    function flipToPrev() {
+      if (currentPageIndex <= 1 || isFlipping) return;
+      isFlipping = true;
+
+      // simpler: just swap content without animation? but we keep same style
+      // we'll do a quick class toggle for consistency (optional)
+      currentPageDiv.classList.add('flipping');
+      setTimeout(() => {
+        currentPageIndex--;
+        currentPageDiv.innerHTML = <div>${formatMessage(pageContents[currentPageIndex-1])}</div><div class="page-number">${currentPageIndex}/${totalPages}</div>;
+        nextPageDiv.innerHTML = <div>${formatMessage(pageContents[currentPageIndex])}</div><div class="page-number">${currentPageIndex+1}/${totalPages}</div>;
+        currentPageDiv.classList.remove('flipping');
+
+        isFlipping = false;
+      }, 400);
+    }
+
+    function goToEnding() {
+      bookScene.classList.remove('active');
+      endingScene.classList.add('active');
+    }
+
+    // ---------- scene orchestration ----------
+    function startExperience() {
+      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      tl.to('#happyLine', { opacity: 1, y: 0, duration: 1.5 })
+        .to('#birthdayLine', { opacity: 1, y: 0, duration: 1 }, "+=0.8")
+        .to('#nameLine', { opacity: 1, y: 0, duration: 1.5, onComplete: function() {
+            celeScene.classList.add('active');
+            confetti({particleCount:3, spread:70, origin:{y:0.6}, colors:['#ffb6c1','#ffd700','#dda0dd']});
+            setTimeout(() => confetti({particleCount:6, spread:50, origin:{y:0.5}}), 300);
+            setTimeout(() => confetti({particleCount:10, spread:80, origin:{y:0.4}, startVelocity:25}), 700);
+            setTimeout(() => {
+              celeScene.classList.remove('active');
+              initHeartFormation();
+            }, 2600);
+          } }, "+=1.2")
+        .to({}, { duration: 1 });
+    }
+
+    window.addEventListener('load', startExperience);
+
+    // replay button
+    replayBtn.addEventListener('click', () => {
+      heartCanvas.style.display = 'none';
+      introScene.classList.add('active');
+      celeScene.classList.remove('active');
+      bookScene.classList.remove('active');
+      endingScene.classList.remove('active');
+      currentPageIndex = 1;
+      isFlipping = false;          // reset flag
+      gsap.set(['#happyLine', '#birthdayLine', '#nameLine'], { opacity: 0, y: 20 });
+      startExperience();
+    });
+
+    // resize handling for canvas
+    window.addEventListener('resize', ()=>{
+      if (heartCanvas.style.display !== 'none') {
+        initHeartFormation();
+      }
+    });
+  })();
+</script>
+</body>
+</html>
