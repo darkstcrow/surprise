@@ -1,4 +1,608 @@
-function handleBookTap(e) {
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>✨ for Mutmainnah · with love ✨</title>
+  <!-- elegant fonts & icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;600;700&family=Playfair+Display:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- gsap for silky animations -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <!-- canvas-confetti for celebration -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 30% 30%, #1a0b1f, #140d19, #0f0712);
+      font-family: 'Quicksand', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      position: relative;
+      touch-action: pan-y pinch-zoom;
+    }
+
+    /* main stage */
+    #stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 450px;
+      margin: 0 auto;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(255, 182, 193, 0.3);
+      background: radial-gradient(circle at 50% 30%, #ffd9e8, #f3c6e0, #d9b8d4);
+      background-blend-mode: overlay;
+    }
+
+    .scene {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 1.2s;
+      padding: 1.5rem;
+      text-align: center;
+      color: #fff5f9;
+      text-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+      pointer-events: none;
+    }
+
+    .scene.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    /* --- INTRO text --- */
+    .intro-text {
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      letter-spacing: 4px;
+    }
+    .intro-line {
+      display: block;
+      opacity: 0;
+      transform: translateY(20px);
+      text-shadow: 0 0 25px #ff99cc, 0 0 45px #ffd700;
+    }
+    .line-happy {
+      font-size: clamp(2.2rem, 15vw, 4.5rem);
+      color: #ffe6f0;
+    }
+    .line-birthday {
+      font-size: clamp(2rem, 13vw, 4rem);
+      color: #fbe4d0;
+      margin-top: -0.2rem;
+    }
+    .line-name {
+      font-size: clamp(2.5rem, 16vw, 5rem);
+      font-weight: 900;
+      color: #fff0f5;
+      margin-top: 0.5rem;
+      text-shadow: 0 0 30px #ffb6c1, 0 0 60px #ffb347, 0 0 90px #d8bfd8;
+      animation: glowPulse 3s infinite alternate;
+    }
+    @keyframes glowPulse {
+      0% { text-shadow: 0 0 20px #ffaebc, 0 0 40px #ffb6c1, 0 0 60px #daa520; }
+      100% { text-shadow: 0 0 40px #ffb6c1, 0 0 80px #ff69b4, 0 0 120px #f0e68c; }
+    }
+
+    .sparkle {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #fff9b0;
+      box-shadow: 0 0 15px 2px #ffd700;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    /* --- celebration extras --- */
+    .balloon {
+      position: absolute;
+      bottom: -20vh;
+      width: 30px;
+      height: 40px;
+      background: rgba(255, 200, 220, 0.8);
+      border-radius: 50%;
+      box-shadow: inset -5px -5px 10px rgba(0,0,0,0.1);
+      animation: floatUp 8s linear infinite;
+    }
+    .balloon::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 12px;
+      width: 2px;
+      height: 25px;
+      background: rgba(255,255,240,0.5);
+      transform: rotate(-5deg);
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(0) rotate(0deg); opacity: 0.8; }
+      100% { transform: translateY(-120vh) rotate(10deg); opacity: 0; }
+    }
+    .cake-icon {
+      font-size: 4rem;
+      filter: drop-shadow(0 0 20px gold);
+      animation: wobble 2s infinite;
+      margin-top: 30px;
+    }
+    @keyframes wobble {
+      0%,100%{ transform: rotate(0deg) scale(1); }
+      25%{ transform: rotate(5deg) scale(1.1); }
+      75%{ transform: rotate(-5deg) scale(1.05); }
+    }
+
+    /* heart canvas */
+    #heartCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* --- FLIPBOOK (warm, personal messages) --- */
+    #bookScene {
+      background: transparent;
+    }
+    .book-container {
+      width: 280px;
+      height: 380px;
+      perspective: 1600px;
+      position: relative;
+      margin: 0 auto;
+      cursor: pointer;
+    }
+    .book {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.3s;
+    }
+    .page {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+      background: #fffaf2;
+      border-radius: 0 15px 15px 0;
+      box-shadow: 0 10px 30px rgba(200, 120, 150, 0.5), inset -2px 0 5px rgba(0,0,0,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px 18px;
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 500;
+      color: #4a2c3b;
+      backface-visibility: hidden;
+      transform-origin: left center;
+      transition: transform 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+      border-left: 2px solid #f7d5d5;
+      font-size: 1.1rem;
+      line-height: 1.7;
+      box-sizing: border-box;
+      will-change: transform;
+      white-space: pre-line;        /* allows \n line breaks */
+      word-break: break-word;
+    }
+    .page.current {
+      transform: rotateY(0deg);
+      z-index: 10;
+    }
+    .page.next {
+      transform: rotateY(180deg);
+      z-index: 5;
+    }
+    .page.flipping {
+      transform: rotateY(-180deg);
+      z-index: 15;
+    }
+    .page .page-number {
+      position: absolute;
+      bottom: 10px;
+      right: 15px;
+      font-size: 0.8rem;
+      color: #bb8f9f;
+    }
+
+    /* glowing heart behind book (ending) */
+    .glowing-heart {
+      position: absolute;
+      font-size: 12rem;
+      color: rgba(255, 105, 180, 0.3);
+      text-shadow: 0 0 70px #ff69b4, 0 0 140px #ffb6c1;
+      z-index: 1;
+      animation: pulse 2.2s infinite;
+      pointer-events: none;
+      transform: scale(1.2);
+    }
+    @keyframes pulse {
+      0% { transform: scale(1.2); opacity: 0.4; }
+      50% { transform: scale(1.5); opacity: 0.8; }
+      100% { transform: scale(1.2); opacity: 0.4; }
+    }
+
+    .ending-message {
+      font-size: 1.7rem;
+      font-weight: 400;
+      color: #fff0f5;
+      text-shadow: 0 0 20px #ffaebc;
+      margin-top: 2rem;
+      z-index: 20;
+      background: rgba(30,10,20,0.3);
+      backdrop-filter: blur(5px);
+      padding: 0.8rem 1.5rem;
+      border-radius: 50px;
+      border: 1px solid rgba(255,215,0,0.4);
+    }
+
+    /* replay button */
+    #replayBtn {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(255,240,245,0.2);
+      backdrop-filter: blur(12px);
+      border: 1px solid #ffc0cb;
+      border-radius: 40px;
+      color: #fff0ed;
+      padding: 10px 20px;
+      font-size: 1rem;
+      font-weight: 600;
+      box-shadow: 0 0 25px #ffb6c1;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+      border: 1px solid rgba(255,215,0,0.6);
+    }
+    #replayBtn i {
+      font-size: 1.2rem;
+      color: gold;
+    }
+    #replayBtn:active { transform: scale(0.92); }
+
+    /* mute button */
+    #muteBtn {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(255,240,245,0.25);
+      backdrop-filter: blur(8px);
+      border: 1px solid #ffb6c1;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffe4ec;
+      font-size: 1.6rem;
+      z-index: 100;
+      cursor: pointer;
+      box-shadow: 0 0 20px #ffaec9;
+      border: 1px solid #ffd966;
+    }
+
+    .tap-hint {
+      position: absolute;
+      bottom: 100px;
+      font-size: 0.9rem;
+      color: #ffe6f0;
+      background: rgba(0,0,0,0.2);
+      padding: 5px 12px;
+      border-radius: 40px;
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body>
+<div id="stage">
+  <!-- SCENE 1: intro -->
+  <div id="sceneIntro" class="scene active">
+    <div class="intro-text">
+      <span class="intro-line line-happy" id="happyLine">Happy</span>
+      <span class="intro-line line-birthday" id="birthdayLine">Birthday</span>
+      <span class="intro-line line-name" id="nameLine">Mutmainnah</span>
+    </div>
+  </div>
+
+  <!-- SCENE 2: celebration -->
+  <div id="sceneCelebration" class="scene">
+    <div class="cake-icon">🎂</div>
+  </div>
+
+  <!-- heart canvas -->
+  <canvas id="heartCanvas" style="display: none; pointer-events: none;"></canvas>
+
+  <!-- SCENE 4: interactive book (with heartfelt messages) -->
+  <div id="sceneBook" class="scene">
+    <div class="book-container" id="bookContainer">
+      <div class="book" id="book">
+        <!-- pages will be injected via js -->
+      </div>
+    </div>
+    <div class="tap-hint"><i class="fas fa-hand-point-up"></i> tap left/right edges</div>
+  </div>
+
+  <!-- SCENE 5: ending -->
+  <div id="sceneEnding" class="scene">
+    <div class="glowing-heart">❤️</div>
+    <div class="ending-message" id="endingText">Hope this little surprise made you smile, Mutmainnah ❤️</div>
+  </div>
+
+  <!-- persistent buttons -->
+  <button id="muteBtn"><i class="fas fa-volume-up"></i></button>
+  <button id="replayBtn"><i class="fas fa-redo-alt"></i> replay</button>
+</div>
+
+<script>
+  (function() {
+    // ---------- romantic setup ----------
+    const stage = document.getElementById('stage');
+    const introScene = document.getElementById('sceneIntro');
+    const celeScene = document.getElementById('sceneCelebration');
+    const bookScene = document.getElementById('sceneBook');
+    const endingScene = document.getElementById('sceneEnding');
+    const heartCanvas = document.getElementById('heartCanvas');
+    const ctx = heartCanvas.getContext('2d');
+    const muteBtn = document.getElementById('muteBtn');
+    const replayBtn = document.getElementById('replayBtn');
+
+    // audio (soft background music)
+    let audioCtx = null;
+    let oscillator = null;
+    let gainNode = null;
+    let isMuted = false;
+    let audioStarted = false;
+
+    function initAudio() {
+      if (audioCtx) return;
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        gainNode = audioCtx.createGain();
+        gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gainNode.connect(audioCtx.destination);
+      } catch (e) { console.warn("audio disabled", e); }
+    }
+
+    function playSoftMusic() {
+      if (!audioCtx) initAudio();
+      if (!audioCtx || oscillator) return;
+      oscillator = audioCtx.createOscillator();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(440, audioCtx.currentTime);
+      oscillator.connect(gainNode);
+      oscillator.start();
+      // simple lfo for gentle vibrato
+      const lfo = audioCtx.createOscillator();
+      lfo.frequency.setValueAtTime(4, audioCtx.currentTime);
+      const lfoGain = audioCtx.createGain();
+      lfoGain.gain.setValueAtTime(10, audioCtx.currentTime);
+      lfo.connect(lfoGain);
+      lfoGain.connect(oscillator.frequency);
+      lfo.start();
+      // change notes softly
+      setInterval(() => {
+        if (oscillator && !isMuted) {
+          const notes = [261.63, 329.63, 392.00, 523.25];
+          oscillator.frequency.setValueAtTime(notes[Math.floor(Math.random() * notes.length)], audioCtx.currentTime + 0.05);
+        }
+      }, 2000);
+    }
+
+    function toggleMute() {
+      if (!gainNode) return;
+      isMuted = !isMuted;
+      gainNode.gain.setValueAtTime(isMuted ? 0 : 0.15, audioCtx.currentTime);
+      muteBtn.innerHTML = isMuted ? '<i class="fas fa-volume-mute"></i>' : '<i class="fas fa-volume-up"></i>';
+    }
+    muteBtn.addEventListener('click', toggleMute);
+
+    // start audio on first touch
+    function startAudioOnTouch() {
+      if (audioStarted) return;
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().then(() => {
+          playSoftMusic();
+          audioStarted = true;
+        }).catch(()=>{});
+      } else if (!audioCtx) {
+        initAudio();
+        if (audioCtx) {
+          audioCtx.resume().then(() => {
+            playSoftMusic();
+            audioStarted = true;
+          }).catch(()=>{});
+        }
+      }
+      document.removeEventListener('touchstart', startAudioOnTouch);
+      document.removeEventListener('touchend', startAudioOnTouch);
+    }
+    document.addEventListener('touchstart', startAudioOnTouch);
+    document.addEventListener('touchend', startAudioOnTouch);
+
+    // sparkles
+    function createSparkles(container, count = 16) {
+      for (let i=0; i<count; i++) {
+        let s = document.createElement('div');
+        s.className = 'sparkle';
+        s.style.left = Math.random() * 100 + '%';
+        s.style.top = Math.random() * 100 + '%';
+        s.style.animation = `sparkleAnim ${2+Math.random()*3}s infinite alternate`;
+        s.style.animationDelay = Math.random()*2 + 's';
+        container.appendChild(s);
+      }
+    }
+    const style = document.createElement('style');
+    style.innerHTML = `
+      @keyframes sparkleAnim {
+        0% { opacity: 0; transform: scale(0.2); }
+        50% { opacity: 1; transform: scale(1.2); box-shadow: 0 0 25px 6px #ffd700; }
+        100% { opacity: 0; transform: scale(0.5); }
+      }
+    `;
+    document.head.appendChild(style);
+    createSparkles(introScene, 20);
+
+    // balloons in celebration scene
+    for (let i=0; i<12; i++) {
+      let b = document.createElement('div');
+      b.className = 'balloon';
+      b.style.left = Math.random() * 90 + '%';
+      b.style.animationDuration = (7 + Math.random()*8) + 's';
+      b.style.animationDelay = Math.random()*5 + 's';
+      b.style.background = `hsl(${Math.random()*20 + 330}, 80%, 75%)`;
+      celeScene.appendChild(b);
+    }
+
+    // ---------- heart formation (canvas) ----------
+    let hearts = [];
+    let heartTargets = [];
+    let animFrame = null;
+    let heartFormed = false;
+
+    function initHeartFormation() {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      heartCanvas.width = w;
+      heartCanvas.height = h;
+      heartCanvas.style.display = 'block';
+      heartTargets = [];
+      for (let i=0; i<120; i++) {
+        let t = (i / 120) * 2 * Math.PI;
+        let x = 16 * Math.pow(Math.sin(t), 3);
+        let y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+        let scale = 12;
+        let tx = w/2 + x * scale * 0.9;
+        let ty = h/2 - y * scale * 0.8 + 20;
+        heartTargets.push({x: tx, y: ty});
+      }
+      hearts = [];
+      for (let i=0; i<heartTargets.length; i++) {
+        let side = Math.floor(Math.random()*4);
+        let sx, sy;
+        if (side===0) { sx = -50 - Math.random()*100; sy = Math.random()*h; }
+        else if (side===1) { sx = w+50+Math.random()*100; sy = Math.random()*h; }
+        else if (side===2) { sx = Math.random()*w; sy = -50-Math.random()*100; }
+        else { sx = Math.random()*w; sy = h+50+Math.random()*100; }
+        hearts.push({
+          x: sx, y: sy,
+          target: heartTargets[i],
+          speed: 0.02 + Math.random()*0.02
+        });
+      }
+      if (animFrame) cancelAnimationFrame(animFrame);
+      animateHearts();
+    }
+
+    function animateHearts() {
+      let allArrived = true;
+      for (let h of hearts) {
+        let dx = h.target.x - h.x;
+        let dy = h.target.y - h.y;
+        h.x += dx * h.speed;
+        h.y += dy * h.speed;
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) allArrived = false;
+      }
+      drawHearts();
+      if (!allArrived) {
+        animFrame = requestAnimationFrame(animateHearts);
+      } else {
+        heartFormed = true;
+        setTimeout(() => {
+          heartCanvas.style.display = 'none';
+          bookScene.classList.add('active');
+          initFlipbook();
+        }, 600);
+      }
+    }
+
+    function drawHearts() {
+      ctx.clearRect(0, 0, heartCanvas.width, heartCanvas.height);
+      ctx.font = '26px "Segoe UI", "Arial Unicode MS", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let h of hearts) {
+        let gradient = ctx.createRadialGradient(h.x-3, h.y-3, 5, h.x, h.y, 20);
+        gradient.addColorStop(0, '#ffb6c1');
+        gradient.addColorStop(0.7, '#ff69b4');
+        ctx.fillStyle = gradient;
+        ctx.fillText('❤️', h.x, h.y);
+      }
+    }
+
+    // ---------- FLIPBOOK WITH HEARTFELT MESSAGES (updated) ----------
+    let currentPageIndex = 1; // 1..5
+    const totalPages = 5;
+    // 🌸 EMOTIONAL, WARM MESSAGES – like a personal letter
+    const pageContents = [
+      "Mutmainnah,\n\nfrom the moment I started thinking about your birthday, I wanted to create something that feels even a tiny bit as special as you are.",
+      "You have this way of making ordinary moments feel softer, warmer—like the world breathes a little easier when you're around.",
+      "I hope today surrounds you with the same kindness and light that you've quietly given to others, often without even realizing it.",
+      "And if there's one thing I could wish for you—it's that you always feel seen, cherished, and deeply loved. Just as you are.",
+      "Happy birthday, Mutmainnah.\nYou deserve all the gentle, beautiful things this world has to offer."
+    ];
+
+    let bookElement = document.getElementById('book');
+    let currentPageDiv, nextPageDiv;
+
+    // helper to format text (preserve line breaks)
+    function formatMessage(text) {
+      return text.replace(/\n/g, '<br>');
+    }
+
+    // 👇 ANTI DOUBLE-TAP FLAG
+    let isFlipping = false;
+
+    function initFlipbook() {
+      bookElement.innerHTML = '';
+      // create two pages (current, next)
+      currentPageDiv = document.createElement('div');
+      currentPageDiv.className = 'page current';
+      currentPageDiv.innerHTML = `<div>${formatMessage(pageContents[0])}</div><div class="page-number">1/${totalPages}</div>`;
+      bookElement.appendChild(currentPageDiv);
+
+      nextPageDiv = document.createElement('div');
+      nextPageDiv.className = 'page next';
+      nextPageDiv.innerHTML = `<div>${formatMessage(pageContents[1])}</div><div class="page-number">2/${totalPages}</div>`;
+      bookElement.appendChild(nextPageDiv);
+
+      // tap handling
+      bookContainer.addEventListener('click', handleBookTap);
+    }
+
+    function handleBookTap(e) {
       const rect = bookContainer.getBoundingClientRect();
       const x = e.touches ? e.touches[0].clientX : e.clientX;
       const isRight = (x - rect.left) > rect.width / 2;
@@ -23,12 +627,12 @@ function handleBookTap(e) {
       currentPageDiv.classList.add('flipping');
       setTimeout(() => {
         currentPageIndex++;
-        currentPageDiv.innerHTML = <div>${formatMessage(pageContents[currentPageIndex-1])}</div><div class="page-number">${currentPageIndex}/${totalPages}</div>;
+        currentPageDiv.innerHTML = `<div>${formatMessage(pageContents[currentPageIndex-1])}</div><div class="page-number">${currentPageIndex}/${totalPages}</div>`;
         currentPageDiv.classList.remove('flipping');
         if (currentPageIndex < totalPages) {
-          nextPageDiv.innerHTML = <div>${formatMessage(pageContents[currentPageIndex])}</div><div class="page-number">${currentPageIndex+1}/${totalPages}</div>;
+          nextPageDiv.innerHTML = `<div>${formatMessage(pageContents[currentPageIndex])}</div><div class="page-number">${currentPageIndex+1}/${totalPages}</div>`;
         } else {
-          nextPageDiv.innerHTML = <div>🎉 the last page 🎉</div><div class="page-number"></div>;
+          nextPageDiv.innerHTML = `<div>🎉 the last page 🎉</div><div class="page-number"></div>`;
         }
 
         // allow new flips after animation completes
@@ -45,8 +649,8 @@ function handleBookTap(e) {
       currentPageDiv.classList.add('flipping');
       setTimeout(() => {
         currentPageIndex--;
-        currentPageDiv.innerHTML = <div>${formatMessage(pageContents[currentPageIndex-1])}</div><div class="page-number">${currentPageIndex}/${totalPages}</div>;
-        nextPageDiv.innerHTML = <div>${formatMessage(pageContents[currentPageIndex])}</div><div class="page-number">${currentPageIndex+1}/${totalPages}</div>;
+        currentPageDiv.innerHTML = `<div>${formatMessage(pageContents[currentPageIndex-1])}</div><div class="page-number">${currentPageIndex}/${totalPages}</div>`;
+        nextPageDiv.innerHTML = `<div>${formatMessage(pageContents[currentPageIndex])}</div><div class="page-number">${currentPageIndex+1}/${totalPages}</div>`;
         currentPageDiv.classList.remove('flipping');
 
         isFlipping = false;
